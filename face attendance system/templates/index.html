@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Face Attendance System</title>
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        /* ── Header ── */
+        header {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        header .logo {
+            font-size: 2rem;
+        }
+        header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        header p {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        /* ── Layout ── */
+        .container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* ── Alert Banners ── */
+        .alert {
+            padding: 14px 20px;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .alert-success {
+            background: rgba(39, 174, 96, 0.2);
+            border: 1px solid #27ae60;
+            color: #2ecc71;
+        }
+        .alert-error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+        }
+
+        /* ── Grid ── */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 700px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 28px;
+            backdrop-filter: blur(8px);
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card p.desc {
+            font-size: 0.82rem;
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        /* ── Form ── */
+        .form-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .form-group input[type="text"] {
+            flex: 1;
+            min-width: 160px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .form-group input[type="text"]:focus {
+            border-color: #3498db;
+        }
+        .form-group input[type="text"]::placeholder {
+            color: #888;
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            padding: 12px 22px;
+            border-radius: 10px;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-primary   { background: #3498db; color: #fff; }
+        .btn-success   { background: #27ae60; color: #fff; }
+        .btn-warning   { background: #f39c12; color: #fff; }
+        .btn-danger    { background: #e74c3c; color: #fff; }
+        .btn-info      { background: #8e44ad; color: #fff; }
+        .btn-sm        { padding: 7px 14px; font-size: 0.8rem; }
+        .btn-full      { width: 100%; justify-content: center; }
+
+        /* ── Action Buttons Row ── */
+        .action-row {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        .action-card {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
+        .action-card .icon { font-size: 2.2rem; margin-bottom: 10px; }
+        .action-card h3 { font-size: 1rem; color: #fff; margin-bottom: 6px; }
+        .action-card p  { font-size: 0.78rem; color: #999; margin-bottom: 16px; }
+
+        /* ── Students Table ── */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        thead tr {
+            background: rgba(52, 152, 219, 0.25);
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.07);
+        }
+        th { color: #aad4f5; font-weight: 600; }
+        td { color: #ddd; }
+        tbody tr:hover { background: rgba(255,255,255,0.04); }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-blue   { background: rgba(52,152,219,0.25); color: #3498db; }
+        .badge-green  { background: rgba(39,174,96,0.25);  color: #27ae60; }
+
+        /* ── Empty state ── */
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #666;
+        }
+        .empty .icon { font-size: 3rem; margin-bottom: 10px; }
+
+        /* ── Section title ── */
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 14px;
+        }
+
+        /* ── Nav tabs ── */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 9px 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(255,255,255,0.05);
+            color: #aaa;
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: all 0.2s;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: #3498db;
+            color: #fff;
+            border-color: #3498db;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+    <div class="logo">🎓</div>
+    <div>
+        <h1>AI Face Attendance System</h1>
+        <p>Automated attendance using facial recognition</p>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- ── Alerts ── -->
+    {% if success %}
+    <div class="alert alert-success">✅ {{ success }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="alert alert-error">❌ {{ error }}</div>
+    {% endif %}
+
+    <!-- ── Tabs ── -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('tab-dashboard')">🏠 Dashboard</button>
+        <button class="tab-btn" onclick="showTab('tab-students')">👥 Students</button>
+        <button class="tab-btn" onclick="showTab('tab-attendance')">📋 Attendance Records</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         TAB 1 — DASHBOARD
+    ══════════════════════════════════════════ -->
+    <div id="tab-dashboard" class="tab-content active">
+
+        <!-- Action Cards -->
+        <div class="action-row">
+
+            <!-- Register -->
+            <div class="action-card">
+                <div class="icon">📸</div>
+                <h3>Register Student</h3>
+                <p>Capture face images for a new student</p>
+                <form method="POST" action="/register">
+                    <div class="form-group" style="flex-direction:column; gap:10px;">
+                        <input type="text" name="name" placeholder="Enter student name" required />
+                        <button type="submit" class="btn btn-primary btn-full">Capture Faces</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Train -->
+            <div class="action-card">
+                <div class="icon">🧠</div>
+                <h3>Train Model</h3>
+                <p>Train the AI model on captured face images</p>
+                <a href="/train" class="btn btn-warning btn-full">Train Model</a>
+            </div>
+
+            <!-- Attendance -->
+            <div class="action-card">
+                <div class="icon">✅</div>
+                <h3>Take Attendance</h3>
+                <p>Start the camera to mark attendance automatically</p>
+                <a href="/attendance" class="btn btn-success btn-full">Start Attendance</a>
+            </div>
+
+            <!-- View Records -->
+            <div class="action-card">
+                <div class="icon">📊</div>
+                <h3>View Records</h3>
+                <p>Browse all saved attendance records</p>
+                <a href="/view_attendance" class="btn btn-info btn-full">View Records</a>
+            </div>
+
+        </div>
+
+        <!-- Stats -->
+        <div class="grid">
+            <div class="card">
+                <h2>📌 How It Works</h2>
+                <p class="desc">Follow these steps in order</p>
+                <ol style="padding-left:20px; line-height:2; color:#ccc; font-size:0.9rem;">
+                    <li>Register each student by entering their name and capturing face images.</li>
+                    <li>Train the AI model after all students are registered.</li>
+                    <li>Start Attendance — the camera will recognize faces automatically.</li>
+                    <li>Press <strong>ENTER</strong> in the camera window to save attendance.</li>
+                    <li>View attendance records in the Records tab.</li>
+                </ol>
+            </div>
+            <div class="card">
+                <h2>📈 Quick Stats</h2>
+                <p class="desc">Current system status</p>
+                <table>
+                    <tr>
+                        <td>Registered Students</td>
+                        <td><span class="badge badge-blue">{{ students|length }}</span></td>
+                    </tr>
+                    <tr>
+                        <td>Trained Model</td>
+                        <td>
+                            {% if model_exists %}
+                            <span class="badge badge-green">✔ Ready</span>
+                            {% else %}
+                            <span class="badge" style="background:rgba(231,76,60,0.2);color:#e74c3c;">✘ Not Trained</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Attendance Files</td>
+                        <td><span class="badge badge-blue">{{ attendance_count }}</span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         TAB 2 — STUDENTS
+    ══════════════════════════════════════════ -->
+    <div id="tab-students" class="tab-content">
+        <div class="card">
+            <h2>👥 Registered Students</h2>
+            <p class="desc">All students enrolled in the system</p>
+
+            {% if students %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Images</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sid, sname in students.items() %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><span class="badge badge-blue">{{ sid }}</span></td>
+                            <td>{{ sname }}</td>
+                            <td><span class="badge badge-green">{{ image_counts.get(sid, 0) }} imgs</span></td>
+                            <td>
+                                <form method="POST" action="/delete_student/{{ sid }}"
+                                      onsubmit="return confirm('Delete {{ sname }}? This will also remove their face images.')">
+                                    <button type="submit" class="btn btn-danger btn-sm">🗑 Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty">
+                <div class="icon">👤</div>
+                <p>No students registered yet. Use the Dashboard to register students.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         TAB 3 — ATTENDANCE RECORDS
+    ══════════════════════════════════════════ -->
+    <div id="tab-attendance" class="tab-content">
+        <div class="card">
+            <h2>📋 Attendance Records</h2>
+            <p class="desc">All recorded attendance sessions</p>
+
+            {% if records %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Session File</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ r.name }}</td>
+                            <td>{{ r.date }}</td>
+                            <td>{{ r.time }}</td>
+                            <td><span class="badge badge-blue" style="font-size:0.7rem;">{{ r.file }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty">
+                <div class="icon">📭</div>
+                <p>No attendance records found. Take attendance first.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div><!-- /container -->
+
+<script>
+    function showTab(id) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Auto-show attendance tab if records are present and we came from /view_attendance
+    {% if records is defined and records %}
+    showTab('tab-attendance');
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.textContent.includes('Attendance Records')) b.classList.add('active');
+        else b.classList.remove('active');
+    });
+    {% endif %}
+</script>
+
+</body>
+</html>
